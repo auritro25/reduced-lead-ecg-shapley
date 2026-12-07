@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this code, please cite the article."
 title: "Which leads, not how many: exhaustive Shapley attribution of reduced-lead ECG classification across six held-out sources (code)"
 authors:
-  - family-names: "[Family name]"
-    given-names: "[Given name]"
-    orcid: "https://orcid.org/[0000-0000-0000-0000]"
+  - family-names: "Islam"
+    given-names: "A.A.M Miad"
+    affiliation: "BRAC University"
 license: MIT
-repository-code: "https://github.com/[username]/reduced-lead-ecg-shapley"
+repository-code: "https://github.com/auritro25/reduced-lead-ecg-shapley"
