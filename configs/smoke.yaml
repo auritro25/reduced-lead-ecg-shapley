@@ -1,0 +1,41 @@
+seed: 42
+device: auto
+output_dir: outputs/smoke
+
+data:
+  mode: synthetic
+  manifest: data/manifest.csv
+  label_map: data/label_map.json
+  sampling_rate: 250
+  duration_seconds: 10
+  num_classes: 5
+  synthetic_train_size: 96
+  synthetic_val_size: 32
+  synthetic_test_size: 32
+  num_domains: 3
+
+model:
+  embedding_dim: 128
+  encoder_channels: [32, 64, 128]
+  transformer_layers: 2
+  attention_heads: 4
+  dropout: 0.1
+
+training:
+  batch_size: 16
+  epochs: 2
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  num_workers: 0
+  reliability_loss_weight: 0.25
+  reliability_start_epoch: 1
+  threshold: 0.5
+
+lead_masking:
+  min_leads: 1
+  max_leads: 12
+
+dro:
+  mode: joint
+  eta: 0.05
+  ema: 0.9

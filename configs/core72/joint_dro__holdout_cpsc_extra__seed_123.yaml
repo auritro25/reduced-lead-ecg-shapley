@@ -1,0 +1,38 @@
+seed: 123
+device: auto
+output_dir: outputs/core72/joint_dro/holdout_cpsc_extra/seed_123
+data:
+  mode: cached
+  manifest: data/lodo/holdout_cpsc_extra.csv
+  label_map: data/label_map_scored26.json
+  cache_dir: E:\ECG_Datasets\cache_anylead_250hz_10s
+  sampling_rate: 250
+  duration_seconds: 10
+model:
+  embedding_dim: 128
+  encoder_channels:
+  - 32
+  - 64
+  - 128
+  transformer_layers: 2
+  attention_heads: 4
+  dropout: 0.1
+training:
+  batch_size: 16
+  epochs: 10
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  num_workers: 0
+  amp: false
+  early_stopping_patience: 0
+  early_stopping_min_delta: 0.0005
+  reliability_loss_weight: 0.0
+  reliability_start_epoch: 999
+  threshold: 0.5
+lead_masking:
+  min_leads: 1
+  max_leads: 12
+dro:
+  mode: joint
+  eta: 0.01
+  ema: 0.9

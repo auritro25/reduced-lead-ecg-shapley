@@ -1,0 +1,36 @@
+seed: 42
+device: auto
+output_dir: outputs/joint_dro
+
+data:
+  mode: wfdb
+  manifest: data/manifest.csv
+  label_map: data/label_map.json
+  sampling_rate: 250
+  duration_seconds: 10
+
+model:
+  embedding_dim: 256
+  encoder_channels: [64, 128, 256]
+  transformer_layers: 4
+  attention_heads: 8
+  dropout: 0.1
+
+training:
+  batch_size: 32
+  epochs: 80
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  num_workers: 0
+  reliability_loss_weight: 0.25
+  reliability_start_epoch: 5
+  threshold: 0.5
+
+lead_masking:
+  min_leads: 1
+  max_leads: 12
+
+dro:
+  mode: joint
+  eta: 0.01
+  ema: 0.9

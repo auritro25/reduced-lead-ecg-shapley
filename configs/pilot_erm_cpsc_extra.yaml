@@ -1,0 +1,36 @@
+seed: 42
+device: auto
+output_dir: outputs/pilot_erm_cpsc_extra
+
+data:
+  mode: wfdb
+  manifest: data/lodo/holdout_cpsc_extra.csv
+  label_map: data/label_map_scored26.json
+  sampling_rate: 250
+  duration_seconds: 10
+
+model:
+  embedding_dim: 128
+  encoder_channels: [32, 64, 128]
+  transformer_layers: 2
+  attention_heads: 4
+  dropout: 0.1
+
+training:
+  batch_size: 16
+  epochs: 3
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  num_workers: 2
+  reliability_loss_weight: 0.0
+  reliability_start_epoch: 999
+  threshold: 0.5
+
+lead_masking:
+  min_leads: 1
+  max_leads: 12
+
+dro:
+  mode: erm
+  eta: 0.01
+  ema: 0.9

@@ -1,0 +1,15 @@
+# data, caches and model outputs are not part of the repository
+outputs/
+data/lodo/
+data/*.csv
+*.dat
+*.npz
+*.pt
+*.pth
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
