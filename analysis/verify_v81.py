@@ -22,6 +22,7 @@ def check(name, cond, detail=""):
 
 # ---------- manuscript text
 txt = subprocess.run(["pandoc", "-t", "plain", "--wrap=none", f"{OUT}/ECG_V8.1_Manuscript.docx"], capture_output=True, text=True).stdout
+txt_sup = subprocess.run(["pandoc", "-t", "plain", "--wrap=none", f"{OUT}/ECG_V8.1_Supplementary.docx"], capture_output=True, text=True).stdout
 sup = subprocess.run(["pandoc", "-t", "plain", "--wrap=none", f"{OUT}/ECG_V8.1_Supplementary.docx"], capture_output=True, text=True).stdout
 for nm, t in (("manuscript", re.sub(r"\$[^$]*\$", "", txt)), ("supplement", sup)):
     bad = [m for m in ["NaN", "undefined", "[object", "**", "_{", "^{", "{{", "Infinity"] if m in t]
@@ -114,7 +115,7 @@ for d in ["CRBBB", "CLBBB", "IAVB", "NSR", "PAC"]:
     ref = PO[PO.dx == d].set_index("lead").shapley.reindex(B8).values
     check(f"{d}: pooled Shapley recomputed (top {top} {pooled.max():.3f})", np.allclose(pooled, ref, atol=1e-9) and f"{pooled.max():.3f}" in txt)
     gain = np.median([R2l[(d, f)] - R2c[(d, f)] for f in srcs])
-    check(f"{d}: median R2 gain {gain:.2f} appears in Table 4", f"{gain:.2f}" in txt)
+    check(f"{d}: median clean R2 gain {gain:.2f} appears in Supplementary Table S7", f"{gain:.2f}" in txt_sup)
     # Kendall's W
     Rk = np.array([pd.Series(phi[(d, f)]).rank().values for f in srcs]); m_, k_ = Rk.shape
     W = 12 * ((Rk.sum(0) - m_ * (k_ + 1) / 2) ** 2).sum() / (m_ ** 2 * (k_ ** 3 - k_))
@@ -126,7 +127,7 @@ check("Discussion 4.3: single-lead maxima for NSR/PAC vs CRBBB V1", f"at most {t
 T3 = pd.read_csv(f"{RES}/T3_reproducibility_decomposition.csv")
 o = T3[(T3.version == "original") & (T3.dx == "CRBBB")].seed_x_mask.iloc[0]
 r = T3[(T3.version == "recalibrated") & (T3.dx == "CRBBB")].seed_x_mask.iloc[0]
-check(f"CRBBB seed x lead set {o:.1f}% -> {r:.1f}% reported in Table 4", f"{o:.1f} → {r:.1f}" in txt)
+check(f"CRBBB seed x lead set {o:.1f}% -> {r:.1f}% reported in Supplementary Table S9", f"{o:.1f} → {r:.1f}" in txt_sup)
 comps = ["source", "count", "identity_within_count", "source_x_count", "source_x_identity", "seed_offset", "seed_x_mask"]
 check("variance components sum to 100%", np.allclose(T3[comps].sum(1), 100, atol=1e-6))
 
@@ -158,7 +159,7 @@ for d_ in ["CRBBB", "CLBBB", "IAVB"]:
             v = np.zeros(256); v[gg.mask_id.str[1:].astype(int).values] = gg.auprc.values; v[0] = gg.prevalence.iloc[0]
             P_.append([sum(w[pc[S]] * (v[S | 1 << i] - v[S]) for S in range(256) if not S >> i & 1) for i in range(8)])
         tops.append(B8[int(np.argmax(np.mean(P_, 0)))])
-    check(f"{d_}: same pooled top lead in all seeds ({'/'.join(tops)}) and stated in Table 5", len(set(tops)) == 1 and "/".join(tops) in txt)
+    check(f"{d_}: same pooled top lead in all seeds ({'/'.join(tops)}) and stated in Table 3", len(set(tops)) == 1 and "/".join(tops) in txt)
 
 # Georgia CRBBB: clean vs repaired leading leads and margins, recomputed
 def phi_of(df):
@@ -188,4 +189,41 @@ for f_ in sorted(E3c.fold.unique()):
 check(f"half precision: max deviation {max(dev1):.3f} per seed, {max(devA):.3f} seed-averaged, as stated",
       f"{max(dev1):.3f} for a single seed and {max(devA):.3f} after averaging over seeds" in txt)
 
+
+# ---------- V8.2: ranking comparison and selection transfer, recomputed independently from the seed-averaged CSV
+from itertools import combinations
+E3s = E3[E3.class_code.isin(CODES5)].copy()
+E3s["bits"] = E3s.lead_names.map(lambda x: sum(1 << B8.index(l) for l in x.split(",")))
+gm = {}
+for (f_, cc), g in E3s.groupby(["fold", "class_code"]):
+    d_ = CODES5[cc]
+    if (d_, f_) in EXCL: continue
+    assert g.seed.nunique() == 3 and len(g) == 3 * 255
+    m_ = g.groupby("bits").auprc.mean()   # average the three seeds here, independently of make_seed_average.py
+    v = dict(zip(m_.index, m_.values)); v[0] = g.prevalence.iloc[0]; gm[(d_, f_)] = v
+def shap_v(v):
+    out = np.zeros(8)
+    for i in range(8):
+        for S in range(256):
+            if S >> i & 1: continue
+            s_ = bin(S).count("1"); out[i] += math.factorial(s_) * math.factorial(7 - s_) / math.factorial(8) * (v[S | 1 << i] - v[S])
+    return out
+reg_sh2, reg_fx2 = [], {}
+best_pair = {}
+for d_ in ["CRBBB", "CLBBB", "IAVB", "NSR", "PAC"]:
+    src = sorted(f_ for (dd, f_) in gm if dd == d_)
+    pairs = list(combinations(range(8), 2))
+    pooled = {pr: np.mean([gm[(d_, f_)][(1 << pr[0]) | (1 << pr[1])] for f_ in src]) for pr in pairs}
+    bp = max(pairs, key=pooled.get); best_pair[d_] = ",".join(B8[i] for i in bp)
+    for s_ in src:
+        sc = np.mean([shap_v(gm[(d_, f_)]) for f_ in src if f_ != s_], 0)
+        top = np.argsort(-sc, kind="stable")[:2]
+        v = gm[(d_, s_)]; best = max(v[(1 << a) | (1 << b)] for a, b in pairs)
+        reg_sh2.append(best - v[(1 << int(top[0])) | (1 << int(top[1]))])
+        reg_fx2.setdefault(d_, []).append(best - v[0b11])
+check(f"selection transfer: Shapley-chosen pairs {np.mean(reg_sh2):.3f} below best pair (abstract)", f"averaged {np.mean(reg_sh2):.3f} AUPRC below the best pair" in txt)
+check(f"fixed pair I,II mean regret for CLBBB {np.mean(reg_fx2['CLBBB']):.2f} (abstract, highlight, results)",
+      f"the fixed pair I, II lost {np.mean(reg_fx2['CLBBB']):.2f} for left bundle-branch block" in txt and f"its mean regret was {np.mean(reg_fx2['CLBBB']):.2f} AUPRC for CLBBB" in txt)
+check(f"best pairs {best_pair} stated", best_pair == {"CRBBB": "I,V1", "CLBBB": "V2,V6", "IAVB": "II,V1", "NSR": "I,II", "PAC": "I,II"}
+      and "I and V1 for CRBBB, V2 and V6 for CLBBB, II and V1 for IAVB, and I and II for NSR and PAC" in txt)
 print(f"\n{sum(ok)}/{len(ok)} checks passed")

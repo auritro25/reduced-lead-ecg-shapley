@@ -2,6 +2,8 @@
 const fs = require("fs");
 const { Document, Packer, Paragraph, TextRun, LevelFormat, AlignmentType } = require("docx");
 const src = fs.readFileSync("/home/claude/work/build_manuscript_v81.js", "utf8");
+const K = JSON.parse(fs.readFileSync("/home/claude/v81/results/key_numbers.json", "utf8"));   // used by highlight templates
+const f = (x, d = 2) => (x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(d);
 const HIGHLIGHTS = eval(src.match(/const HIGHLIGHTS = (\[[\s\S]*?\]);/)[1]);   // single source of truth: the manuscript builder
 HIGHLIGHTS.forEach(h => { if (h.length > 85) throw new Error("too long: " + h); });
 const doc = new Document({

@@ -9,6 +9,7 @@ python3 v8_analysis.py
 python3 v8_analysis_extra.py > /dev/null
 python3 v8_supp_extra.py
 python3 v81_extra_analysis.py > /tmp/v81_extra.log
+python3 v82_ranking_comparison.py > /dev/null   # V8.2: ranking comparison and selection transfer
 # Supplementary Data 2 with all three seeds
 python3 - <<'PY'
 import pandas as pd
@@ -28,3 +29,4 @@ python3 postprocess_docx.py /home/claude/v81/out/Highlights.docx
 node build_cover_letter_v81.js
 python3 postprocess_docx.py /home/claude/v81/out/Cover_letter_DRAFT.docx
 python3 verify_v81.py 2>/dev/null | tail -1
+node build_tripod_v82.js && python3 postprocess_docx.py /home/claude/v81/out/TRIPOD-AI_checklist.docx

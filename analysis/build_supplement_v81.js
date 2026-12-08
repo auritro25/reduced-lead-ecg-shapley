@@ -31,7 +31,7 @@ const pb = () => out.push(new Paragraph({ children: [new PageBreak()] }));
 // ================================================================= front
 out.push(new Paragraph({ spacing: { after: 200, line: 360 }, children: [new TextRun({ text: "Supplementary material", font: H.FONT, size: 32, bold: true })] }));
 P("**Which leads, not how many: exhaustive Shapley attribution of reduced-lead ECG classification across six held-out sources**");
-P("[Author names] — *to be completed by the authors*");
+P("A.A.M Miad Islam");
 h2("Contents");
 [
   "Supplementary Methods S1. Checkpoint audit, cache scan and re-estimation of BatchNorm statistics",
@@ -40,21 +40,27 @@ h2("Contents");
   "Supplementary Methods S4. Shapley interaction index, regression models and agreement statistics",
   "Supplementary Methods S5. Retraining with corrected preprocessing",
   "Supplementary Methods S6. Gradient-based and occlusion attribution",
+  "Supplementary Methods S7. Comparison of lead rankings and transfer of lead selection",
   "Supplementary Table S1. The fixed suite of 27 lead sets",
   "Supplementary Table S2. Functional audit of all 72 checkpoints and of four pilot runs",
   "Supplementary Table S3. Extreme normalized values in the signal cache, by source and by fold",
   "Supplementary Table S4. Clipped versus unclipped re-estimation of BatchNorm statistics (six ERM checkpoints)",
   "Supplementary Table S5. Re-estimation of BatchNorm statistics for all 18 ERM checkpoints",
   "Supplementary Table S6. Full-12 test AUPRC before and after repair, by source and diagnosis",
-  "Supplementary Table S7. Retraining with corrected preprocessing versus repaired checkpoints, by fold and diagnosis",
-  "Supplementary Table S8. All seven variance components before and after repair",
-  "Supplementary Table S9. Lead count versus lead presence: R^{2} by source and diagnosis",
-  "Supplementary Table S10. Shapley values by held-out source",
-  "Supplementary Table S11. Stability of Shapley attribution across training seeds, by source",
-  "Supplementary Table S12. Pairwise Shapley interaction indices",
-  "Supplementary Table S13. Gradient-based lead attribution compared with Shapley values",
-  "Supplementary Table S14. Leave-one-lead-out AUPRC loss: removed versus zero-filled leads",
-  "Supplementary Table S15. Lead attribution with AUROC instead of AUPRC",
+  "Supplementary Table S7. Retraining with corrected preprocessing versus repaired checkpoints: summary over folds",
+  "Supplementary Table S8. Retraining with corrected preprocessing versus repaired checkpoints, by fold and diagnosis",
+  "Supplementary Table S9. Ranking agreement and variance partition on the fixed suite of 27 lead sets, before and after repair",
+  "Supplementary Table S10. All seven variance components before and after repair",
+  "Supplementary Table S11. Lead count versus lead presence: R^{2} by source and diagnosis",
+  "Supplementary Table S12. Shapley values by held-out source",
+  "Supplementary Table S13. Stability of Shapley attribution across training seeds, by source",
+  "Supplementary Table S14. Pairwise Shapley interaction indices",
+  "Supplementary Table S15. Gradient-based lead attribution compared with Shapley values",
+  "Supplementary Table S16. Leave-one-lead-out AUPRC loss: removed versus zero-filled leads",
+  "Supplementary Table S17. Lead attribution with AUROC instead of AUPRC",
+  "Supplementary Table S18. Agreement of four lead rankings across sources and seeds, by diagnosis",
+  "Supplementary Table S19. Best lead subsets of each size on pooled data",
+  "Supplementary Table S20. Regret of lead selection transferred to the held-out source, by diagnosis",
   "Supplementary Fig. S1. Validation curves of all 72 training runs",
   "Supplementary Fig. S2. Shapley shares by held-out source",
   "Supplementary Data 1 and 2 (separate CSV files)",
@@ -96,6 +102,9 @@ h2("S5. Retraining with corrected preprocessing");
 P(`ERM was retrained from scratch for CPSC 2018, PTB-XL and Georgia held out (seed 42) with the original configuration file, model, optimizer, training schedule and number of epochs (10). The existing normalized cache was reused, and the correction was applied as each recording was loaded: a lead was treated as missing (its token withheld, as for any absent lead) if it was exactly constant or if any normalized value exceeded ±200, and all remaining values were clipped to ±200. If every lead of a recording was invalid, the clipped leads were kept so that the recording still had an input; this occurred for ${(() => { const nm = (fo) => fo === "cpsc2018" ? "CPSC 2018" : fo === "ptbxl" ? "PTB-XL" : "Georgia"; const E = Object.entries(K.clean_test_all_invalid); const pos = E.filter(([, n]) => n > 0), zero = E.filter(([, n]) => n === 0); const jA = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; return `${pos.length ? jA(pos.map(([fo, n]) => `${n.toLocaleString("en-US")} test recordings in ${nm(fo)}`)) : "no test recordings"}${zero.length && pos.length ? ` and none in ${zero.map(([fo]) => nm(fo)).join(" or ")}` : ""}`; })()}. These recordings were scored with their clipped leads; none was excluded. During training, random lead subsets were drawn first and the invalid leads then removed. DataLoader worker processes were disabled so that the correction applied to every recording. BatchNorm statistics were left as estimated during training. The selected checkpoint (highest validation macro-AUPRC) was evaluated with all 255 subsets of the eight independent leads and with all 12 leads, using the same correction.`);
 h2("S6. Gradient-based and occlusion attribution");
 P("For each held-out source and diagnosis, up to 500 positive test recordings were sampled without replacement (fixed seed). With all 12 leads present and inputs clipped to ±200, integrated gradients of the diagnosis logit were computed with a zero baseline and 16 midpoint Riemann steps, and gradient × input as the elementwise product of the input and the gradient of the logit at the input. For each recording, the absolute attribution was summed over time within each lead, and lead importance was the mean over recordings; shares were computed over the 12 leads and over the eight independent leads. Agreement with Shapley values was measured by Spearman's ρ between the pooled (source-averaged) share vectors over the eight independent leads, and within each source. For the leave-one-out analysis, each of the 12 leads was in turn removed (its token withheld) or zero-filled (its signal set to zero while its token was kept), and AUPRC was compared with the full 12-lead input.");
+h2("S7. Comparison of lead rankings and transfer of lead selection");
+P("All quantities were computed from the seed-averaged games used for the Shapley analysis (Supplementary Data 2), with *v*(∅) equal to prevalence. Stand-alone score: *v*({*i*}) − *v*(∅). Leave-one-out score: *v*(*N*) − *v*(*N* ∖ {*i*}), the loss when lead *i* is withheld from the eight-lead set (removal, not zero-filling). Greedy forward selection started from the empty set and added at each step the lead that maximized *v*; its score was the reverse of the step at which a lead entered. Agreement across sources was Kendall's *W* over the included held-out sources (ties given average ranks); agreement across seeds was *W* between the three seeds' rankings within each source, using each seed's own game, summarized by the median over sources.");
+P("Transfer of lead selection was evaluated by leaving each source out in turn. For the held-out source *s* and size *k* = 1–4, each ranking was computed on every other included source and averaged (greedy selection was run once on the mean game of those sources), and the *k* top-ranked leads (ties broken by lead order) formed the chosen subset. Regret was the AUPRC of the best *k*-lead subset in *s* minus the AUPRC of the chosen subset in *s*. The fixed two- and three-lead sets of the PhysioNet/CinC Challenge 2021, I and II, and I, II and V2, were scored against the same best subsets. Paired Wilcoxon signed-rank tests (two-sided, zero differences handled by the default method of SciPy) compared regrets across the 28 included source–diagnosis cells. The analysis is exploratory and was not used to choose any other analysis.");
 pb();
 
 // ================================================================= TABLES
@@ -178,20 +187,34 @@ out.push(table(["Held-out source", ...DX],
   [1426, 1520, 1520, 1520, 1520, 1520], { size: 15, margin: 40 }));
 out.push(tableNote(`Original → repaired. Across source–diagnosis cells, the seed SD fell from a median of ${f(K.seedsd_orig_median, 3)} (maximum ${f(K.seedsd_orig_max, 3)}) to ${f(K.seedsd_recal_median, 3)} (maximum ${f(K.seedsd_recal_max, 3)}). ^{†} Fewer than 50 positives; not used in lead analyses.`));
 
-// ---- S7 (was S13 before reordering by first citation)
+// ---- S7 (moved from the main text)
+{
+  const M = JSON.parse(fs.readFileSync("/home/claude/v81/results/moved_tables.json", "utf8")).clean;
+  out.push(tableTitle(`**Table S7.** ${M.title}`));
+  out.push(table(M.header, M.rows, M.widths, M.opts));
+  out.push(tableNote(M.note));
+}
+// ---- S8
 const CRt = csv(`${RES}/S_clean_vs_repaired.csv`);
-out.push(tableTitle("**Table S7.** Retraining with corrected preprocessing (clean) versus repaired checkpoints, by fold and diagnosis (ERM, seed 42)."));
+out.push(tableTitle("**Table S8.** Retraining with corrected preprocessing (clean) versus repaired checkpoints, by fold and diagnosis (ERM, seed 42)."));
 out.push(table(["Held-out source", "Diagnosis", "Positives", "Spearman ρ", "Top lead, clean", "Top lead, repaired", "R^{2} gain, clean", "R^{2} gain, repaired", "Eight-lead AUPRC, clean", "Eight-lead AUPRC, repaired"],
   CRt.sort((a, b) => FOLDS.indexOf(a.fold) - FOLDS.indexOf(b.fold) || DX.indexOf(a.dx) - DX.indexOf(b.dx))
     .map(r => [SRC[r.fold], r.dx, int(r.positives), f(r.spearman), r.top_clean, r.top_repaired, f(r.r2_gain_clean), f(r.r2_gain_repaired), f(r.auprc8_clean, 3), f(r.auprc8_repaired, 3)]),
   [1150, 800, 800, 800, 850, 900, 900, 950, 950, 926], { size: 15, margin: 35 }));
 out.push(tableNote("Spearman ρ between the clean and repaired Shapley vectors over the eight independent leads. R^{2} gain: variance in AUPRC across the 255 subsets explained by lead presence minus that explained by lead count."));
 
-// ---- S8 (was S7 before reordering by first citation)
+// ---- S9 (moved from the main text)
+{
+  const M = JSON.parse(fs.readFileSync("/home/claude/v81/results/moved_tables.json", "utf8")).repro;
+  out.push(tableTitle(`**Table S9.** ${M.title}`));
+  out.push(table(M.header, M.rows, M.widths, M.opts));
+  out.push(tableNote(M.note));
+}
+// ---- S10
 const T3 = csv(`${RES}/T3_reproducibility_decomposition.csv`);
 const COMP = [["source", "Source"], ["count", "Lead count"], ["identity_within_count", "Identity within count"], ["source_x_count", "Source × count"],
   ["source_x_identity", "Source × identity"], ["seed_offset", "Seed offset"], ["seed_x_mask", "Seed × lead set"]];
-out.push(tableTitle("**Table S8.** Variance partition of AUPRC retention on the fixed suite (% of total), and ranking agreement, original → repaired (ERM)."));
+out.push(tableTitle("**Table S10.** Variance partition of AUPRC retention on the fixed suite (% of total), and ranking agreement, original → repaired (ERM)."));
 const t3 = (v, d, c) => T3.find(r => r.version === v && r.dx === d)[c];
 out.push(table(["", ...DX], [
   ...COMP.map(([c, lab]) => [lab, ...DX.map(d => `${f(t3("original", d, c), 1)} → ${f(t3("recalibrated", d, c), 1)}`)]),
@@ -205,18 +228,18 @@ out.push(table(["", ...DX], [
 ], [2626, 1280, 1280, 1280, 1280, 1280], { size: 16, margin: 45 }));
 out.push(tableNote("Components are defined in Supplementary Methods S2. Interquartile ranges are for the repaired checkpoints. CLBBB and NSR exclude CPSC Extra."));
 
-// ---- S9 (was S8 before reordering by first citation)
+// ---- S11
 const R2 = csv(`${RES}/S_r2_by_source.csv`);
-out.push(tableTitle("**Table S9.** Variance in AUPRC across the 255 subsets explained by lead count and by lead presence (R^{2}), by source and diagnosis."));
+out.push(tableTitle("**Table S11.** Variance in AUPRC across the 255 subsets explained by lead count and by lead presence (R^{2}), by source and diagnosis."));
 out.push(table(["Diagnosis", "Held-out source", "Lead count (8)", "Lead presence (9)", "Count + presence", "Presence + pairs (37)", "Presence − count"],
   DX.flatMap(d => R2.filter(r => r.dx === d).sort((a, b) => FOLDS.indexOf(a.fold) - FOLDS.indexOf(b.fold))
     .map((r, i) => [i === 0 ? d : "", SRC[r.fold], f(r.r2_count), f(r.r2_leads), f(r.r2_count_plus_leads), f(r.r2_pairwise), f(r.r2_leads - r.r2_count)])),
   [1100, 1650, 1250, 1300, 1250, 1300, 1176], { size: 16, margin: 45 }));
-out.push(tableNote("Numbers of parameters in parentheses. R^{2} computed on AUPRC averaged over three training seeds. Bootstrap intervals for the difference are summarized in Table 5 of the main text (median across sources)."));
+out.push(tableNote("Numbers of parameters in parentheses. R^{2} computed on AUPRC averaged over three training seeds. Bootstrap intervals for the difference are summarized in Table 3 of the main text (median across sources)."));
 
-// ---- S10 (was S9 before reordering by first citation)
+// ---- S12
 const SB = csv(`${RES}/S_shapley_by_source.csv`);
-out.push(tableTitle("**Table S10.** Shapley values (AUPRC units) by held-out source, averaged over three training seeds; the most informative lead in each source is in bold."));
+out.push(tableTitle("**Table S12.** Shapley values (AUPRC units) by held-out source, averaged over three training seeds; the most informative lead in each source is in bold."));
 const s9rows = [];
 DX.forEach(d => {
   s9rows.push([{ text: d, span: 9, bold: true, align: AlignmentType.LEFT }]);
@@ -229,45 +252,45 @@ DX.forEach(d => {
 out.push(table(["Held-out source", ...B8], s9rows, [1746, 910, 910, 910, 910, 910, 910, 910, 910], { size: 16, margin: 45 }));
 out.push(tableNote("95% patient-level bootstrap intervals for every value are given in Supplementary Data 1."));
 
-// ---- S11 (was S12 before reordering by first citation)
+// ---- S13
 const SS = csv(`${RES}/S_seed_stability_by_source.csv`);
-out.push(tableTitle("**Table S11.** Stability of Shapley attribution across the three training seeds, by held-out source."));
+out.push(tableTitle("**Table S13.** Stability of Shapley attribution across the three training seeds, by held-out source."));
 out.push(table(["Diagnosis", "Held-out source", "Kendall's *W* between seeds", "Leading lead, seed 42", "Seed 123", "Seed 2026"],
   DX.flatMap(d => SS.filter(r => r.dx === d).sort((a, b) => FOLDS.indexOf(a.fold) - FOLDS.indexOf(b.fold))
     .map((r, i) => [i === 0 ? d : "", SRC[r.fold], f(r.W_across_seeds), r.top_seed42, r.top_seed123, r.top_seed2026])),
   [1200, 1800, 1700, 1500, 1400, 1426], { size: 16, margin: 45 }));
 out.push(tableNote("*W* = 1 means identical lead rankings in all three seeds. Seeds 123 and 2026 were evaluated after the stability criteria had been fixed (main text, Section 2.8)."));
 
-// ---- S12 (was S10 before reordering by first citation)
+// ---- S14
 const IN = csv(`${RES}/S_shapley_interactions.csv`);
-out.push(tableTitle("**Table S12.** Pairwise Shapley interaction indices (AUPRC units, averaged over three training seeds and held-out sources)."));
+out.push(tableTitle("**Table S14.** Pairwise Shapley interaction indices (AUPRC units, averaged over three training seeds and held-out sources)."));
 const pairs = [...new Set(IN.map(r => r.pair))];
 out.push(table(["Lead pair", ...DX], pairs.map(pr => [pr.replace("-", "–"), ...DX.map(d => { const r = IN.find(x => x.dx === d && x.pair === pr);
   return `${f(r.interaction, 3)}${r.ci_hi >= 0 ? "^{†}" : ""}`; })]), [1526, 1500, 1500, 1500, 1500, 1500], { size: 16, margin: 45 }));
 out.push(tableNote(DX.every(d => K[`int_${d}_n_neg_sig`] === 28) ? "Negative values indicate overlapping information. The 95% bootstrap intervals of all 140 indices lie below zero." : "Negative values indicate overlapping information. ^{†} 95% bootstrap interval includes or exceeds zero; all other intervals lie below zero."));
 
-// ---- S13 (was S14 before reordering by first citation)
+// ---- S15
 const GRt = csv(`${RES}/S_gradient_vs_shapley.csv`);
-out.push(tableTitle("**Table S13.** Gradient-based lead attribution (shares over the eight independent leads, %) compared with Shapley values (ERM, seed 42)."));
+out.push(tableTitle("**Table S15.** Gradient-based lead attribution (shares over the eight independent leads, %) compared with Shapley values (ERM, seed 42)."));
 out.push(table(["Method", "Diagnosis", ...B8, "Top lead (Shapley)", "ρ pooled", "ρ by source (median)"],
   GRt.map(r => [r.method === "integrated_gradients" ? "Integrated gradients" : "Gradient × input", r.dx,
     ...B8.map(l => pct(r[`share_${l}`])), `${r.top_gradient} (${r.top_shapley})`, f(r.rho_pooled), f(r.rho_source_median)]),
   [1300, 750, 560, 560, 560, 560, 560, 560, 560, 560, 1000, 700, 816], { size: 14, margin: 30 }));
 out.push(tableNote(`Shares are averages over held-out sources. ρ, Spearman correlation with the seed-42 Shapley values of the same models. On average ${pct(K.grad_derived_share_lo, 0)}–${pct(K.grad_derived_share_hi, 0)}% of the 12-lead gradient attribution fell on the derived leads III, aVR, aVL and aVF (not shown).`));
 
-// ---- S14 (was S15 before reordering by first citation)
+// ---- S16
 const LQ = csv(`${RES}/S_leave_one_out_mask_vs_zero.csv`);
 const L12 = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"];
-out.push(tableTitle("**Table S14.** AUPRC lost when one lead is left out of the full 12-lead input: removed / zero-filled (ERM, seed 42; mean over held-out sources)."));
+out.push(tableTitle("**Table S16.** AUPRC lost when one lead is left out of the full 12-lead input: removed / zero-filled (ERM, seed 42; mean over held-out sources)."));
 out.push(table(["Lead", ...DX], [
   ...L12.map(l => [l, ...DX.map(d => { const r = LQ.find(x => x.dx === d && x.lead === l); return `${f(r.mask, 4)} / ${f(r.zero, 4)}`; })]),
   ["Spearman ρ, removed vs zero-filled", ...DX.map(d => f(K[`loo_${d}_rho`]))],
 ], [1726, 1460, 1460, 1460, 1460, 1460], { size: 15, margin: 40 }));
 out.push(tableNote("Removed: the lead's token is withheld, as the model was trained to handle. Zero-filled: the lead is kept but its signal is set to zero. Negative values mean AUPRC rose slightly when the lead was left out."));
 
-// ---- S15 (was S11 before reordering by first citation)
+// ---- S17
 const AU = csv(`${RES}/S_auroc_shapley.csv`), PO = csv(`${RES}/T4_shapley_pooled.csv`);
-out.push(tableTitle("**Table S15.** Shapley shares (%) of the gain over the uninformative value, AUPRC versus AUROC."));
+out.push(tableTitle("**Table S17.** Shapley shares (%) of the gain over the uninformative value, AUPRC versus AUROC."));
 out.push(table(["Lead", ...DX.map(d => `${d}`)], [
   ...B8.map(l => [l, ...DX.map(d => `${pct(PO.find(r => r.dx === d && r.lead === l).share)} / ${pct(AU.find(r => r.dx === d && r.lead === l).share)}`)]),
   ["Spearman ρ between orderings", ...DX.map(d => f(K[`auroc_${d}_rho`]))],
@@ -275,6 +298,38 @@ out.push(table(["Lead", ...DX.map(d => `${d}`)], [
   ["Top three leads, AUROC", ...DX.map(d => K[`auroc_${d}_top3`].join(", "))],
 ], [2026, 1400, 1400, 1400, 1400, 1400], { size: 16, margin: 45 }));
 out.push(tableNote(`Each cell gives AUPRC share / AUROC share. Uninformative values: prevalence for AUPRC and 0.5 for AUROC. For CLBBB, full-12 AUROC was ${f(K.full12_auroc_lo_CLBBB, 2)}–${f(K.full12_auroc_hi_CLBBB, 2)}, so AUROC-based shares are compressed towards 12.5%.`));
+
+// ---- S18 ranking agreement
+{
+  const RC = csv(`${RES}/S_ranking_comparison.csv`);
+  const RM = ["Stand-alone", "Leave-one-out", "Greedy forward", "Shapley"];
+  out.push(tableTitle("**Table S18.** Agreement of lead rankings across held-out sources (Kendall's *W*) and across training seeds (median *W* over sources), by diagnosis."));
+  out.push(table(["Diagnosis", ...RM.map(m => `${m}: sources / seeds`)],
+    DX.map(d => [d, ...RM.map(m => { const r = RC.find(x => x.dx === d && x.method === m); return `${f(r.W_across_sources)} / ${f(r.median_W_across_seeds)}`; })]),
+    [1426, 1900, 1900, 1900, 1900], { size: 16, margin: 45 }));
+  out.push(tableNote("Rankings computed from the same games: stand-alone performance, leave-one-out loss from the eight-lead set, order of entry in greedy forward selection, and Shapley value (Supplementary Methods S7). CLBBB and NSR exclude CPSC Extra."));
+}
+// ---- S19 best subsets
+{
+  const BS = csv(`${RES}/S_best_subsets.csv`);
+  out.push(tableTitle("**Table S19.** Best lead subset of each size on pooled data (mean AUPRC over included held-out sources, three-seed average)."));
+  out.push(table(["Diagnosis", "Size", "Best subset", "AUPRC", "Median subset of this size", "Worst subset of this size", "Eight leads"],
+    BS.filter(r => r.k <= 4).map(r => [r.k === 1 ? r.dx : "", String(r.k), r.best_subset.split(",").join(", "), f(r.pooled_auprc, 3), f(r.median_subset_auprc, 3), f(r.worst_auprc, 3), r.k === 1 ? f(r.full8_auprc, 3) : ""]),
+    [1226, 700, 1900, 1100, 1400, 1400, 1300], { size: 16, margin: 40 }));
+  out.push(tableNote("Pooled values average the same subset across sources and can differ from the best subset in any single source; per-source values for all 255 subsets are in Supplementary Data 2."));
+}
+// ---- S20 transfer regret
+{
+  const TR = csv(`${RES}/S_selection_transfer.csv`);
+  const MM = ["Stand-alone", "Leave-one-out", "Greedy forward", "Shapley", "Challenge 2021 set"];
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const rows = [];
+  DX.forEach(d => [1, 2, 3, 4].forEach(k => rows.push([k === 1 ? d : "", String(k), ...MM.map(m => { const v = TR.filter(r => r.dx === d && r.k === k && r.method === m).map(r => r.regret); return v.length ? f(mean(v), 3) : "—"; })])));
+  out.push(tableTitle("**Table S20.** Mean regret (AUPRC) of lead subsets chosen from the other sources' rankings, by diagnosis and subset size."));
+  out.push(table(["Diagnosis", "Size", "Stand-alone", "Leave-one-out", "Greedy forward", "Shapley", "Fixed Challenge set"], rows,
+    [1226, 700, 1420, 1420, 1420, 1420, 1420], { size: 16, margin: 40 }));
+  out.push(tableNote("Regret: AUPRC of the best subset of that size in the held-out source minus AUPRC of the chosen subset; mean over held-out sources (six, or five for CLBBB and NSR). Fixed Challenge sets: I, II (two leads) and I, II, V2 (three leads)."));
+}
 
 pb();
 

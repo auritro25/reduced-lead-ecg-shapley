@@ -45,8 +45,8 @@ def save(fig, name):
 # ================================================================== Fig 1: study design
 fig, ax = plt.subplots(figsize=(190 * MM, 64 * MM)); ax.set_axis_off(); ax.set_xlim(0, 100); ax.set_ylim(0, 34)
 boxes = [
-    ("1  Data", ["Six PhysioNet/CinC sources:", "Chapman–Shaoxing, Ningbo,", "CPSC 2018, CPSC Extra,", "Georgia, PTB-XL",
-                 "87,663 ECGs (10 s, 250 Hz)", "Leave-one-source-out folds"]),
+    ("1  Data", ["Six PhysioNet/CinC sources:", "Chapman–Shaoxing, Ningbo,", "CPSC 2018, CPSC Extra,", "Georgia, PTB-XL (87,663)",
+                 "Input: 10 s at 250 Hz", "Leave-one-source-out folds"]),
     ("2  Model and training", ["Shared CNN lead encoder", "+ lead-identity embedding", "+ 2-layer Transformer",
                                "Random lead subsets (1–12)", "drawn for every training ECG", "ERM: 6 folds × 3 seeds"]),
     ("3  Audit and repair", ["MAD scaling of near-flat", r"leads: |x| up to 3$\times$10$^{10}$", "Corrupted BatchNorm",
